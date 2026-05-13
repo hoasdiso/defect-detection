@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>训练过程监控 - 工业缺陷检测系统</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+<style>body{background:#f4f6f9}.sidebar{min-height:100vh;background:#212529}.sidebar .nav-link{color:#adb5bd;padding:.6rem 1.2rem}.sidebar .nav-link:hover,.sidebar .nav-link.active{color:#fff;background:#343a40;border-radius:4px}.sidebar .nav-section{color:#6c757d;font-size:.75rem;text-transform:uppercase;padding:.5rem 1.2rem;margin-top:.5rem}.main-content{padding:2rem}.metric-card{border:none;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.08)}</style>
+</head>
+<body>
+<div class="d-flex">
+  <nav class="sidebar d-flex flex-column p-2" style="width:240px;min-width:240px">
+    <div class="text-white fw-bold p-3 border-bottom border-secondary mb-2" style="font-size:.9rem">工业缺陷检测系统 V1.0</div>
+    <div class="nav-section">数据管理</div>
+    <a href="/raw_image_import" class="nav-link">原始图像导入</a>
+    <a href="/image_preprocessing" class="nav-link">图像预处理工具</a>
+    <a href="/defect_annotation" class="nav-link">缺陷标注管理</a>
+    <a href="/dataset_division" class="nav-link">数据集划分</a>
+    <a href="/data_augmentation" class="nav-link">数据增强配置</a>
+    <div class="nav-section">模型配置</div>
+    <a href="/model_architecture" class="nav-link">模型架构配置</a>
+    <a href="/attention_integration" class="nav-link">注意力机制集成</a>
+    <a href="/loss_function" class="nav-link">损失函数配置</a>
+    <a href="/optimizer_config" class="nav-link">优化器参数设置</a>
+    <a href="/training_parameters" class="nav-link">训练参数设置</a>
+    <div class="nav-section">训练管理</div>
+    <a href="/training_tasks" class="nav-link">训练任务管理</a>
+    <a href="/training_monitoring" class="nav-link active">训练过程监控</a>
+    <a href="/model_checkpoint" class="nav-link">模型快照管理</a>
+    <div class="nav-section">评估与可视化</div>
+    <a href="/model_evaluation" class="nav-link">性能指标评估</a>
+    <a href="/defect_visualization" class="nav-link">缺陷定位可视化</a>
+  </nav>
+  <main class="main-content flex-grow-1">
+    <h5 class="mb-3">训练过程实时监控</h5>
+    <div class="row g-3 mb-4" id="metricsCards">
+      <div class="col-md-3"><div class="card metric-card p-3"><div class="text-muted small">当前Epoch</div><div class="fs-4 fw-bold" id="metEpoch">-</div></div></div>
+      <div class="col-md-3"><div class="card metric-card p-3"><div class="text-muted small">Loss</div><div class="fs-4 fw-bold text-danger" id="metLoss">-</div></div></div>
+      <div class="col-md-3"><div class="card metric-card p-3"><div class="text-muted small">准确率</div><div class="fs-4 fw-bold text-success" id="metAcc">-</div></div></div>
+      <div class="col-md-3"><div class="card metric-card p-3"><div class="text-muted small">学习率</div><div class="fs-4 fw-bold text-primary" id="metLr">-</div></div></div>
+    </div>
+    <div class="row g-3 mb-4">
+      <div class="col-md-6"><div class="card metric-card p-3"><div class="text-muted small">GPU使用率</div><div class="progress mt-2"><div class="progress-bar bg-warning" id="gpuBar" style="width:0%">0%</div></div></div></div>
+      <div class="col-md-6"><div class="card metric-card p-3"><div class="text-muted small">内存使用率</div><div class="progress mt-2"><div class="progress-bar bg-info" id="memBar" style="width:0%">0%</div></div></div></div>
+    </div>
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white">监控记录列表</div>
+      <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+          <thead class="table-light"><tr><th>ID</th><th>任务名</th><th>Epoch</th><th>Loss</th><th>准确率</th><th>学习率</th><th>状态</th><th>更新时间</th></tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+<script src="/static/js/common.js"></script>
+<script>
+function loadData(){
+  $.get('/api/training_monitoring',function(data){
+    if(data.length>0){var r=data[0];$('#metEpoch').text(r.current_epoch||0);$('#metLoss').text(r.loss?r.loss.toFixed(4):'-');$('#metAcc').text(r.accuracy?(r.accuracy*100).toFixed(1)+'%':'-');$('#metLr').text(r.learning_rate?r.learning_rate.toFixed(6):'-');var gpu=r.gpu_usage||0;var mem=r.memory_usage||0;$('#gpuBar').css('width',gpu+'%').text(gpu+'%');$('#memBar').css('width',mem+'%').text(mem+'%');}
+    var html='';data.forEach(function(r){html+='<tr><td>'+r.id+'</td><td>'+r.task_name+'</td><td>'+r.current_epoch+'</td><td>'+(r.loss?r.loss.toFixed(4):'-')+'</td><td>'+(r.accuracy?(r.accuracy*100).toFixed(1)+'%':'-')+'</td><td>'+(r.learning_rate?r.learning_rate.toFixed(6):'-')+'</td><td>'+statusBadge(r.status)+'</td><td>'+formatDateTime(r.update_time)+'</td></tr>';});
+    $('#tableBody').html(html||'<tr><td colspan="8" class="text-center text-muted py-3">暂无监控数据</td></tr>');
+  });
+}
+$(function(){loadData();setInterval(loadData,5000);});
+</script>
+</body>
+</html>

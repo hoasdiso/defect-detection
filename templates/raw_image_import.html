@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原始图像导入 - 工业缺陷检测系统</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+<style>
+body{background:#f4f6f9}.sidebar{min-height:100vh;background:#212529}.sidebar .nav-link{color:#adb5bd;padding:.6rem 1.2rem}.sidebar .nav-link:hover,.sidebar .nav-link.active{color:#fff;background:#343a40;border-radius:4px}.sidebar .nav-section{color:#6c757d;font-size:.75rem;text-transform:uppercase;padding:.5rem 1.2rem;margin-top:.5rem}.main-content{padding:2rem}
+#dropZone{border:2px dashed #0d6efd;border-radius:8px;padding:2.5rem;text-align:center;cursor:pointer;transition:.2s;background:#fff}
+#dropZone:hover,#dropZone.dragover{background:#e8f0fe;border-color:#0a58ca}
+#previewWrap img{max-height:220px;border-radius:6px;border:1px solid #dee2e6}
+#resultWrap img{max-width:100%;border-radius:6px;border:1px solid #dee2e6}
+.detection-badge{font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="d-flex">
+  <nav class="sidebar d-flex flex-column p-2" style="width:240px;min-width:240px">
+    <div class="text-white fw-bold p-3 border-bottom border-secondary mb-2" style="font-size:.9rem">工业缺陷检测系统 V1.0</div>
+    <div class="nav-section">数据管理</div>
+    <a href="/raw_image_import" class="nav-link active">原始图像导入</a>
+    <a href="/image_preprocessing" class="nav-link">图像预处理工具</a>
+    <a href="/defect_annotation" class="nav-link">缺陷标注管理</a>
+    <a href="/dataset_division" class="nav-link">数据集划分</a>
+    <a href="/data_augmentation" class="nav-link">数据增强配置</a>
+    <div class="nav-section">模型配置</div>
+    <a href="/model_architecture" class="nav-link">模型架构配置</a>
+    <a href="/attention_integration" class="nav-link">注意力机制集成</a>
+    <a href="/loss_function" class="nav-link">损失函数配置</a>
+    <a href="/optimizer_config" class="nav-link">优化器参数设置</a>
+    <a href="/training_parameters" class="nav-link">训练参数设置</a>
+    <div class="nav-section">训练管理</div>
+    <a href="/training_tasks" class="nav-link">训练任务管理</a>
+    <a href="/training_monitoring" class="nav-link">训练过程监控</a>
+    <a href="/model_checkpoint" class="nav-link">模型快照管理</a>
+    <div class="nav-section">评估与可视化</div>
+    <a href="/model_evaluation" class="nav-link">性能指标评估</a>
+    <a href="/defect_visualization" class="nav-link">缺陷定位可视化</a>
+  </nav>
+
+  <main class="main-content flex-grow-1">
+
+    <!-- ① 上传检测区 -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white fw-bold">图像上传与缺陷检测</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <!-- 上传区 -->
+          <div class="col-md-4">
+            <div id="dropZone" onclick="$('#fileInput').click()">
+              <div class="text-primary fs-2 mb-2">&#8679;</div>
+              <div class="fw-bold mb-1">点击或拖拽图片到此处</div>
+              <div class="text-muted small">支持 JPG / PNG / BMP</div>
+            </div>
+            <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.bmp" class="d-none">
+            <div id="previewWrap" class="mt-2 text-center d-none"></div>
+            <div class="d-grid mt-2">
+              <button class="btn btn-primary d-none" id="btnDetect" onclick="runDetect()">
+                开始检测
+              </button>
+            </div>
+          </div>
+          <!-- 结果区 -->
+          <div class="col-md-8">
+            <div id="detectStatus" class="text-muted small mb-2">等待上传图片...</div>
+            <div id="resultWrap" class="d-none">
+              <div class="row g-2 align-items-start">
+                <div class="col-md-6">
+                  <div class="text-muted small mb-1">检测结果图</div>
+                  <img id="resultImg" src="" alt="检测结果">
+                </div>
+                <div class="col-md-6">
+                  <div class="text-muted small mb-1">缺陷详情</div>
+                  <div id="detectionList"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ② 图像列表 -->
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="mb-0 fw-bold">已导入图像列表</h6>
+      <button class="btn btn-outline-secondary btn-sm" onclick="loadData()">刷新</button>
+    </div>
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-0">
+        <table class="table table-hover mb-0" id="dataTable">
+          <thead class="table-light"><tr>
+            <th>ID</th><th>文件名</th><th>分辨率</th><th>来源</th>
+            <th>检测状态</th><th>上传时间</th><th>操作</th>
+          </tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 检测结果模态框 -->
+<div class="modal fade" id="resultModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">检测结果</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+<script src="/static/js/common.js"></script>
+<script>
+var resultModal = new bootstrap.Modal(document.getElementById('resultModal'));
+var uploadedId = null;
+
+// 拖拽上传
+var dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', function(e){ e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave', function(){ dz.classList.remove('dragover'); });
+dz.addEventListener('drop', function(e){
+  e.preventDefault(); dz.classList.remove('dragover');
+  var f = e.dataTransfer.files[0];
+  if(f) handleFile(f);
+});
+document.getElementById('fileInput').addEventListener('change', function(){
+  if(this.files[0]) handleFile(this.files[0]);
+});
+
+function handleFile(file) {
+  // 预览
+  var reader = new FileReader();
+  reader.onload = function(e){
+    $('#previewWrap').html('<img src="'+e.target.result+'" class="img-fluid">').removeClass('d-none');
+  };
+  reader.readAsDataURL(file);
+
+  // 上传
+  $('#detectStatus').text('上传中...').removeClass('text-danger text-success').addClass('text-primary');
+  $('#resultWrap').addClass('d-none');
+  $('#btnDetect').addClass('d-none');
+  uploadedId = null;
+
+  var fd = new FormData();
+  fd.append('file', file);
+  $.ajax({
+    url: '/api/upload', type: 'POST', data: fd,
+    processData: false, contentType: false,
+    success: function(r){
+      uploadedId = r.id;
+      $('#detectStatus').text('上传成功（ID: '+r.id+'），点击"开始检测"运行缺陷识别').removeClass('text-primary').addClass('text-success');
+      $('#btnDetect').removeClass('d-none');
+      loadData();
+    },
+    error: function(xhr){
+      var msg = xhr.responseJSON ? xhr.responseJSON.message : '上传失败';
+      $('#detectStatus').text(msg).removeClass('text-primary').addClass('text-danger');
+    }
+  });
+}
+
+function runDetect() {
+  if(!uploadedId) return;
+  $('#detectStatus').text('检测中，请稍候...').removeClass('text-danger text-success').addClass('text-primary');
+  $('#btnDetect').prop('disabled', true).text('检测中...');
+  $.ajax({
+    url: '/api/detect/'+uploadedId, type: 'POST',
+    success: function(r){
+      $('#detectStatus').text(r.message).removeClass('text-primary').addClass('text-success');
+      $('#btnDetect').prop('disabled', false).text('重新检测');
+      showResult(r);
+      loadData();
+    },
+    error: function(){
+      $('#detectStatus').text('检测失败').removeClass('text-primary').addClass('text-danger');
+      $('#btnDetect').prop('disabled', false).text('开始检测');
+    }
+  });
+}
+
+function showResult(r) {
+  $('#resultWrap').removeClass('d-none');
+  if(r.result_image){
+    $('#resultImg').attr('src', r.result_image+'?t='+Date.now());
+  } else {
+    $('#resultImg').attr('src', '');
+  }
+  var html = '';
+  if(r.detections && r.detections.length > 0){
+    r.detections.forEach(function(d, i){
+      var pct = Math.round(d.confidence * 100);
+      var color = pct >= 90 ? 'danger' : pct >= 75 ? 'warning' : 'secondary';
+      html += '<div class="d-flex align-items-center mb-2">'
+            + '<span class="badge bg-'+color+' me-2 detection-badge">'+pct+'%</span>'
+            + '<div><div class="fw-bold small">'+d.class+'</div>'
+            + '<div class="text-muted" style="font-size:.75rem">bbox: ['+d.bbox.join(', ')+']</div></div>'
+            + '</div>';
+    });
+  } else {
+    html = '<div class="text-success"><strong>未检测到缺陷</strong>，图像质量良好。</div>';
+  }
+  $('#detectionList').html(html);
+}
+
+function viewResult(imgId) {
+  $.ajax({
+    url: '/api/detect/'+imgId, type: 'POST',
+    success: function(r){
+      var body = '';
+      if(r.result_image){
+        body += '<img src="'+r.result_image+'?t='+Date.now()+'" class="img-fluid mb-3">';
+      }
+      body += '<p class="fw-bold">'+r.message+'</p>';
+      if(r.detections && r.detections.length>0){
+        body += '<ul class="list-group">';
+        r.detections.forEach(function(d){
+          body += '<li class="list-group-item d-flex justify-content-between"><span>'+d.class+'</span><span class="badge bg-danger">'+Math.round(d.confidence*100)+'%</span></li>';
+        });
+        body += '</ul>';
+      }
+      $('#modalBody').html(body);
+      resultModal.show();
+      loadData();
+    }
+  });
+}
+
+function del(id) {
+  if(!confirm('确认删除？')) return;
+  $.ajax({url:'/api/raw_images/'+id, type:'DELETE', success:function(){ loadData(); showToast('删除成功'); }});
+}
+
+function loadData() {
+  $.get('/api/raw_images', function(data){
+    var html = '';
+    data.forEach(function(r){
+      var detected = r.detect_status == 1;
+      var statusBadgeHtml = detected
+        ? '<span class="badge bg-success">已检测</span>'
+        : '<span class="badge bg-warning text-dark">未检测</span>';
+      var detectBtn = detected
+        ? '<button class="btn btn-sm btn-outline-success me-1" onclick="viewResult('+r.id+')">查看结果</button>'
+        : '<button class="btn btn-sm btn-outline-primary me-1" onclick="viewResult('+r.id+')">立即检测</button>';
+      html += '<tr>'
+        + '<td>'+r.id+'</td>'
+        + '<td><small>'+r.filename+'</small></td>'
+        + '<td>'+(r.resolution||'-')+'</td>'
+        + '<td>'+(r.source_type||'-')+'</td>'
+        + '<td>'+statusBadgeHtml+'</td>'
+        + '<td>'+formatDateTime(r.upload_time)+'</td>'
+        + '<td>'+detectBtn+'<button class="btn btn-sm btn-outline-danger" onclick="del('+r.id+')">删除</button></td>'
+        + '</tr>';
+    });
+    $('#tableBody').html(html || '<tr><td colspan="7" class="text-center text-muted py-3">暂无图像，请上传</td></tr>');
+  });
+}
+
+$(loadData);
+</script>
+</body>
+</html>

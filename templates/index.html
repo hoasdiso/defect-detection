@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>基于工业质量缺陷检测与分析的深度学习算法研究系统</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+<style>
+body { background: #f4f6f9; }
+.sidebar { min-height: 100vh; background: #212529; }
+.sidebar .nav-link { color: #adb5bd; padding: .6rem 1.2rem; }
+.sidebar .nav-link:hover, .sidebar .nav-link.active { color: #fff; background: #343a40; border-radius: 4px; }
+.sidebar .nav-section { color: #6c757d; font-size:.75rem; text-transform:uppercase; padding:.5rem 1.2rem; margin-top:.5rem; }
+.main-content { padding: 2rem; }
+.card-module { border: none; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.08); transition: box-shadow .2s; }
+.card-module:hover { box-shadow: 0 4px 16px rgba(0,0,0,.15); }
+</style>
+</head>
+<body>
+<div class="d-flex">
+  <nav class="sidebar d-flex flex-column p-2" style="width:240px;min-width:240px">
+    <div class="text-white fw-bold p-3 border-bottom border-secondary mb-2" style="font-size:.9rem">
+      工业缺陷检测系统 V1.0
+    </div>
+    <div class="nav-section">数据管理</div>
+    <a href="/raw_image_import" class="nav-link">原始图像导入</a>
+    <a href="/image_preprocessing" class="nav-link">图像预处理工具</a>
+    <a href="/defect_annotation" class="nav-link">缺陷标注管理</a>
+    <a href="/dataset_division" class="nav-link">数据集划分</a>
+    <a href="/data_augmentation" class="nav-link">数据增强配置</a>
+    <div class="nav-section">模型配置</div>
+    <a href="/model_architecture" class="nav-link">模型架构配置</a>
+    <a href="/attention_integration" class="nav-link">注意力机制集成</a>
+    <a href="/loss_function" class="nav-link">损失函数配置</a>
+    <a href="/optimizer_config" class="nav-link">优化器参数设置</a>
+    <a href="/training_parameters" class="nav-link">训练参数设置</a>
+    <div class="nav-section">训练管理</div>
+    <a href="/training_tasks" class="nav-link">训练任务管理</a>
+    <a href="/training_monitoring" class="nav-link">训练过程监控</a>
+    <a href="/model_checkpoint" class="nav-link">模型快照管理</a>
+    <div class="nav-section">评估与可视化</div>
+    <a href="/model_evaluation" class="nav-link">性能指标评估</a>
+    <a href="/defect_visualization" class="nav-link">缺陷定位可视化</a>
+  </nav>
+  <main class="main-content flex-grow-1">
+    <h4 class="mb-4">系统概览</h4>
+    <div class="row g-3">
+      <div class="col-md-4"><div class="card card-module p-3"><div class="text-muted small">数据管理</div><div class="fw-bold mt-1">原始图像 · 预处理 · 标注 · 数据集</div></div></div>
+      <div class="col-md-4"><div class="card card-module p-3"><div class="text-muted small">模型配置</div><div class="fw-bold mt-1">YOLOv8 · CBAM注意力 · 损失函数</div></div></div>
+      <div class="col-md-4"><div class="card card-module p-3"><div class="text-muted small">训练与评估</div><div class="fw-bold mt-1">任务管理 · 实时监控 · 性能指标</div></div></div>
+    </div>
+    <div class="alert alert-info mt-4">
+      <strong>技术栈：</strong> PyTorch · YOLOv8 · CBAM注意力机制 · Flask · MySQL 5.7 · Bootstrap 5.3
+    </div>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

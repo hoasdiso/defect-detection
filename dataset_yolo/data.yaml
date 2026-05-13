@@ -1,0 +1,7 @@
+path: C:/Users/28987/Desktop/基于工业质量缺陷检测与分析的深度学习算法研究系统_V1.0/dataset_yolo
+train: images/train
+val:   images/val
+test:  images/test
+
+nc: 12
+names: ['bottle_broken_large', 'bottle_broken_small', 'bottle_contamination', 'metal_nut_bent', 'metal_nut_color', 'metal_nut_flip', 'metal_nut_scratch', 'screw_manipulated_front', 'screw_scratch_head', 'screw_scratch_neck', 'screw_thread_side', 'screw_thread_top']
